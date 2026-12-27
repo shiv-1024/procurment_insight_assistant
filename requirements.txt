@@ -1,0 +1,10 @@
+pandas
+sentence-transformers
+chromadb
+groq
+fastapi
+uvicorn
+pydantic
+python-dotenv
+pytest
+httpx
