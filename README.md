@@ -1,23 +1,23 @@
 # Procurement Insight Assistant
 
-A Retrieval-Augmented Generation (RAG) application that answers natural-language questions about supplier information using a CSV dataset. The application retrieves relevant supplier records from a ChromaDB vector database and uses a Large Language Model (LLM) to generate grounded answers with supplier citations.
+A Retrieval-Augmented Generation (RAG) application that answers natural-language questions about supplier information using a CSV dataset. It combines semantic search, vector storage, and Large Language Model (LLM) generation to provide contextual answers with supplier citations.
 
 ## 1. Project Overview
 
-The Procurement Insight Assistant helps users understand supplier information, identify potential risks, compare suppliers, and retrieve contract-related details through natural-language questions.
+The Procurement Insight Assistant helps users explore supplier information, identify potential risks, and retrieve contract-related details through natural-language questions.
 
-The application uses a RAG architecture to ensure that answers are based on the available supplier records rather than relying entirely on the LLM's pretrained knowledge.
+The application uses a RAG architecture to retrieve relevant supplier records from a CSV-based knowledge source and generate answers using an LLM.
 
 ### Key Features
 
-- Load and process supplier records from CSV.
-- Generate embeddings using Sentence Transformers.
+- Load supplier information from a CSV dataset.
+- Generate text embeddings using Sentence Transformers.
 - Store and retrieve supplier records using ChromaDB.
-- Search supplier information through natural-language queries.
-- Generate contextual answers using the Groq LLM API.
-- Include supplier IDs and names as citations.
-- Handle missing information and unsupported questions without inventing supplier facts.
-- Expose functionality through a FastAPI REST API.
+- Answer natural-language questions through a REST API.
+- Generate contextual responses using the Groq LLM API.
+- Return supplier IDs and names as citations.
+- Handle questions about contracts expiring within the next six months using exact date filtering.
+- Report suppliers with missing contract dates separately.
 
 ## 2. Technology Stack
 
@@ -30,64 +30,65 @@ The application uses a RAG architecture to ensure that answers are based on the 
 | Vector Database | ChromaDB |
 | LLM Provider | Groq |
 | LLM Model | openai/gpt-oss-120b |
-| API Testing | Swagger UI / Postman / Python Requests |
+| API Testing | Swagger UI |
+| Sample Q&A Generation | Python Requests |
 
 ### Why These Technologies?
 
-- **FastAPI:** Provides a lightweight REST API with automatic interactive documentation.
-- **Sentence Transformers:** Generates semantic embeddings for supplier records and user queries.
-- **ChromaDB:** Provides persistent vector storage and similarity-based retrieval.
-- **Groq:** Provides LLM inference through an API.
-- **Pandas:** Handles CSV loading, data cleaning, and structured data processing.
+**FastAPI:** Used to create REST API endpoints and provide interactive API documentation.
+
+**Sentence Transformers:** The `all-MiniLM-L6-v2` model generates 384-dimensional embeddings for semantic representation and similarity-based retrieval.
+
+**ChromaDB:** Used as a persistent vector database to store supplier documents, embeddings, and metadata.
+
+**Groq:** Provides LLM inference through an API. The selected model is used to generate natural-language answers from retrieved supplier context.
+
+**Pandas:** Used for loading and processing supplier records, including exact contract-date filtering.
 
 ## 3. Project Structure
 
 ```text
 candidate_assignment/
 │
+├── .venv/
+│
 ├── app/
+│   ├── __pycache__/
+│   ├── chromadb/
 │   ├── database.py
 │   ├── embedding.py
 │   ├── ingestion.py
 │   ├── llm.py
 │   ├── main.py
-│   └── retrieval.py
+│   ├── notebook.ipynb
+│   ├── retrieval.py
 │
+├── chromadb/
 ├── data/
 │   └── suppliers.csv
-│
-├── notebooks/
-│   └── procurement_rag.ipynb
-│
-├── chroma_db/
-│
-├── tests/
-│   └── test_api.py
-│
-├── architecture/
-│   └── architecture.md
-│
+├── data/
+│   └── run_sample.py
 ├── .env
-├── .env.example
-├── .gitignore
+├── AI_Intern_Assignment_Candidate.md
 ├── requirements.txt
-└── README.md
+├── README.md
+└── sample_qa.md
 ```
 
-The ChromaDB directory is generated when the application creates or accesses its persistent vector store.
+The ChromaDB directories are used for persistent vector storage. The configured `persist_directory` in `database.py` determines which directory is active.
 
 ## 4. Installation and Setup
 
 ### Prerequisites
 
-- Python 3.10 or later (use a Python version compatible with the installed dependencies).
+- Python 3.10 or later, compatible with the installed dependencies.
 - A Groq API key.
 - Git (optional).
 
 ### Step 1: Clone the Repository
 
 ```bash
-git clone rag_project
+git clone <rag_project>
 ```
 
 ### Step 2: Create a Virtual Environment
@@ -96,16 +97,10 @@ git clone rag_project
 python -m venv .venv
 ```
 
-Activate it on Windows:
+Activate the environment on Windows:
 
 ```bash
 .venv\Scripts\activate
-```
-
-On Linux or macOS:
-
-```bash
-source .venv/bin/activate
 ```
 
 ### Step 3: Install Dependencies
@@ -129,17 +124,24 @@ Replace the placeholder with your actual Groq API key.
 
 ## 5. Running the Application
 
-From the project root, run:
+Run the following command from the project root:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-The API will be available at:
+The application will start at:
 
 ```text
 http://127.0.0.1:8000
 ```
+
+During startup, the application:
+
+1. Loads the supplier CSV dataset.
+2. Generates document embeddings.
+3. Stores supplier records in ChromaDB.
+4. Initializes the retrieval and LLM components.
 
 ### API Documentation
 
@@ -155,15 +157,13 @@ Health check:
 http://127.0.0.1:8000/health
 ```
 
-The application loads the supplier dataset, generates embeddings, and stores the supplier records in ChromaDB during startup.
-
 ## 6. API Usage
 
 ### Endpoint
 
 `POST /ask`
 
-### Request
+### Request Example
 
 ```json
 {
@@ -171,12 +171,12 @@ The application loads the supplier dataset, generates embeddings, and stores the
 }
 ```
 
-### Example Response
+### Response Structure
 
 ```json
 {
   "question": "Which suppliers have the highest risk scores?",
-  "answer": "The following suppliers have high risk scores based on the available records: ...",
+  "answer": "Generated answer based on retrieved supplier information.",
   "citations": [
     {
       "supplier_id": "SUP-001",
@@ -186,7 +186,7 @@ The application loads the supplier dataset, generates embeddings, and stores the
 }
 ```
 
-*The response above illustrates the API structure. Actual answers and citations depend on the retrieved records.*
+The response contains the original question, generated answer, and supplier citations.
 
 ### cURL Example
 
@@ -201,116 +201,138 @@ curl -X POST "http://127.0.0.1:8000/ask" \
 The application follows a Retrieval-Augmented Generation architecture.
 
 ```text
-          Supplier CSV
-               |
-               v
-       Data Ingestion
-               |
-               v
-      Document Creation
-               |
-               v
-    Sentence Transformer
-       (Embeddings)
-               |
-               v
-       ChromaDB Store
-               |
-               |
-User Question  |
-      |        |
-      v        |
-Query Embedding
-      |
-      v
+             Supplier CSV
+                  |
+                  v
+             Data Ingestion
+                  |
+                  v
+           Document Creation
+                  |
+                  v
+         Sentence Transformer
+             (Embeddings)
+                  |
+                  v
+             ChromaDB
+            (Vector Store)
+                  |
+                  |
+User Question    |
+      |           |
+      v           |
+Query Embedding   |
+      |           |
+      v           |
 Similarity Retrieval
       |
       v
 Relevant Supplier Records
       |
       v
-   Context + Question
+   Context + Query
       |
       v
-       Groq LLM
+     Groq LLM
       |
       v
- Grounded Answer + Citations
+Generated Answer + Citations
       |
       v
-     FastAPI Response
+    FastAPI Response
 ```
 
-### Workflow
+### Processing Workflow
 
-1. **Data ingestion:** Loads supplier records from the CSV dataset.
-2. **Document creation:** Converts each supplier record into a structured text document with metadata.
-3. **Embedding generation:** Uses `all-MiniLM-L6-v2` to convert supplier documents into numerical vectors.
-4. **Vector storage:** Stores document embeddings, IDs, and metadata in ChromaDB.
-5. **Query processing:** Converts the user's question into an embedding.
+1. **Data Ingestion:** Loads supplier records from the CSV dataset.
+2. **Document Creation:** Converts each supplier record into a structured text document with metadata.
+3. **Embedding Generation:** Uses `all-MiniLM-L6-v2` to generate numerical vector representations.
+4. **Vector Storage:** Stores embeddings, documents, IDs, and metadata in ChromaDB.
+5. **Query Processing:** Converts the user's question into an embedding.
 6. **Retrieval:** Retrieves relevant supplier records using vector similarity.
-7. **LLM generation:** Sends the question and retrieved context to Groq.
-8. **Response:** Returns a natural-language answer with supplier citations through FastAPI.
+7. **LLM Generation:** Sends the question and retrieved context to Groq.
+8. **Response Generation:** Returns the generated answer and supplier citations through FastAPI.
 
-## 8. Current Implementation and Limitations
+For supported six-month contract-expiry questions, the application uses direct Pandas date filtering rather than relying on semantic similarity alone.
 
-The current implementation uses semantic similarity retrieval to identify relevant supplier records from ChromaDB. The retrieved context is passed to the Groq LLM to generate a natural-language response.
+## 8. Handling Ambiguous Time-Range Questions
 
-### Current Limitations
+The supplier dataset contains contract end dates, but users may ask questions using relative time expressions such as "in the next six months."
 
-- Retrieval is based on semantic similarity and may not always return every record matching an exact numerical or categorical condition.
-- The system's ability to reject unsupported questions requires further validation.
-- Historical pricing trends cannot be determined because the dataset contains only one price index snapshot per supplier.
-- Missing contract dates are represented as unavailable rather than inferred.
-- Retrieval accuracy and answer faithfulness have not yet been evaluated through a complete automated test suite.
+To handle this ambiguity consistently, the following policy is implemented for supported six-month queries:
 
-## 9. Running Manual API Tests
+1. **Reference Date:** The current date when the question is processed is used as the reference date.
+2. **Time-Range Interpretation:** "Next six months" is interpreted as six calendar months from the reference date, rather than a fixed period of 180 days.
+3. **Date Filtering:** Suppliers with contract end dates between the reference date and the calculated six-month boundary, inclusive, are included.
+4. **Expired Contracts:** Contracts with dates earlier than the reference date are excluded from upcoming contract results.
+5. **Missing Contract Dates:** Suppliers with unavailable contract end dates are reported separately. Their dates are not estimated or assumed.
+6. **Data Limitations:** Results are based only on the supplied CSV dataset.
 
-The API can be tested using Swagger UI or Postman.
+**Example:**
 
-Start the application:
+If the question is asked on 27 December 2026, the next six months are interpreted as 27 December 2026 through 27 June 2027.
+
+The application uses Pandas to perform exact date comparisons and returns supplier IDs and names as citations.
+
+## 9. Sample Questions and Answers
+
+The project includes `sample_qa.md`, containing sample questions, actual API-generated responses, and supplier citations.
+
+Example questions include:
+
+1. Which suppliers have the highest risk scores?
+2. Which suppliers belong to the APAC region?
+3. Which suppliers belong to the Electronics category?
+4. Which suppliers have missing contract end dates?
+5. Which suppliers have contracts expiring in the next six months?
+6. Which suppliers have delivery-related risks mentioned in their notes?
+7. Are there any suppliers with high risk scores in the EMEA region?
+8. What are the historical pricing trends of the suppliers?
+
+### Generate Sample Q&A
+
+Start the FastAPI application in one terminal:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Open the interactive API documentation:
+Open another terminal and run:
 
-```text
-http://127.0.0.1:8000/docs
+```bash
+python app/run_sample_qa.py
 ```
 
-Use the `POST /ask` endpoint and provide questions about supplier records.
+The script sends sample questions to the API and saves the actual responses and citations in `sample_qa.md`.
 
-Example questions:
+## 10. Limitations and Future Improvements
 
-1. Which suppliers belong to the APAC region?
-2. Which suppliers have the highest risk scores?
-3. Which suppliers belong to the Electronics category?
-4. Which suppliers have missing contract end dates?
-5. Which suppliers have delivery-related risks mentioned in their notes?
+The current implementation can be improved in several areas:
 
-## 10. Future Improvements
-
-- Implement structured filtering for exact supplier attributes and numerical conditions.
-- Introduce hybrid retrieval combining semantic similarity and structured filtering.
-- Improve handling of unsupported questions and insufficient retrieval results.
+- Introduce hybrid retrieval combining semantic similarity with structured filtering for exact numerical and categorical queries.
+- Improve unsupported-question handling and responses when retrieved information is insufficient.
 - Add automated tests comparing API results against the original CSV dataset.
 - Evaluate retrieval precision, recall, answer faithfulness, and citation accuracy.
-- Improve contract-date query handling and ambiguity resolution.
+- Support more flexible date expressions, including three-month periods, quarters, and custom date ranges.
+- Incorporate historical supplier data to support pricing trend analysis.
 
-AI Tool: ChatGPT (OpenAI)
+The current dataset contains only one price index snapshot per supplier, so historical pricing trends cannot be established from the available records.
+
+## 11. AI Tools Used and Disclosure
+
+**AI Tool: ChatGPT (OpenAI)**
 
 ChatGPT was used as an AI-assisted development tool throughout the project.
 
-The following activities were supported by ChatGPT:
+The following activities were supported:
 
-Debugging: Help identifying and resolving implementation issues, including Python imports, environment variable configuration, API integration, and runtime errors.
-
-Documentation: Assistance in preparing the README, architecture explanation, and API usage examples.
+- **Debugging:** Assistance in identifying and resolving implementation issues involving Python imports, environment configuration, ChromaDB integration, and Groq API errors.
+- **Documentation:** Assistance in preparing project documentation, architecture explanations, and API usage examples.
 
 ## 12. Conclusion
 
-The Procurement Insight Assistant demonstrates how Retrieval-Augmented Generation can be used to build a supplier information assistant.
+The Procurement Insight Assistant demonstrates the use of Retrieval-Augmented Generation to build a natural-language supplier information assistant.
 
-By combining semantic embeddings, persistent vector storage, LLM-based answer generation, and a REST API, the application provides a natural-language interface to structured supplier data while emphasizing grounded responses and source citations.
+By combining semantic embeddings, persistent vector storage, LLM-based answer generation, exact contract-date filtering, and FastAPI, the application provides an interface for exploring supplier information while returning source citations.
+
+The project demonstrates practical integration of data processing, vector databases, language models, and REST API development.
