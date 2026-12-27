@@ -88,7 +88,7 @@ The ChromaDB directories are used for persistent vector storage. The configured 
 ### Step 1: Clone the Repository
 
 ```bash
-git clone <rag_project>
+git clone <procurment_insight_assistant>
 ```
 
 ### Step 2: Create a Virtual Environment
