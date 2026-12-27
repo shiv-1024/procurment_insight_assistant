@@ -88,7 +88,6 @@ The ChromaDB directory is generated when the application creates or accesses its
 
 ```bash
 git clone rag_project
-cd candidate_assignment
 ```
 
 ### Step 2: Create a Virtual Environment
