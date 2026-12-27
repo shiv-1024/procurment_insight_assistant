@@ -87,7 +87,7 @@ The ChromaDB directory is generated when the application creates or accesses its
 ### Step 1: Clone the Repository
 
 ```bash
-git clone <your-repository-url>
+git clone rag_project
 cd candidate_assignment
 ```
 
@@ -300,13 +300,15 @@ Example questions:
 - Evaluate retrieval precision, recall, answer faithfulness, and citation accuracy.
 - Improve contract-date query handling and ambiguity resolution.
 
-## 11. AI Tool Disclosure
+AI Tool: ChatGPT (OpenAI)
 
-AI tools were used as development assistance during the implementation of this project.
+ChatGPT was used as an AI-assisted development tool throughout the project.
 
-They supported code development, debugging, documentation, and exploration of the RAG architecture.
+The following activities were supported by ChatGPT:
 
-The implementation, integration, testing, and final verification were carried out as part of the project development process.
+Debugging: Help identifying and resolving implementation issues, including Python imports, environment variable configuration, API integration, and runtime errors.
+
+Documentation: Assistance in preparing the README, architecture explanation, and API usage examples.
 
 ## 12. Conclusion
 
